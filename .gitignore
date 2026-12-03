@@ -1,0 +1,6 @@
+node_modules/
+data/
+# Built by `npm run data` and bundled into both apps
+app-data/
+.env
+.DS_Store
