@@ -8,6 +8,8 @@ Texas has more than 17,000 roadside historical markers, and at 75 miles an hour 
 
 Start it when you get in the car and it tells you the stories as you pass them: the cattle trails, the courthouse fights, the towns the railroad skipped, the dance hall that's somehow still open. It works on Android and iPhone, and it keeps working in the long stretches with no signal, which y'all know is most of West Texas.
 
+Read more about why I built it in the [announcement post](https://ronnieburt.com/texas-historical-markers-app/).
+
 - **Free, with no account.** Nothing to sign up for.
 - **Works offline.** Every marker is already on your phone.
 - **Private.** Your location never leaves the phone, and nothing about your drives is saved.
