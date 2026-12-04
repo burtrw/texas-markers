@@ -21,8 +21,8 @@ import androidx.core.content.ContextCompat
  * Started and stopped by [CarBluetoothReceiver], or by hand from the phone screen.
  */
 class DriveService : Service() {
-    private var tracker: MarkerTracker? = null
     private var lastTitle: String? = "none"
+    private var lastUiUpdate = 0L
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -45,7 +45,15 @@ class DriveService : Service() {
             return START_NOT_STICKY
         }
         running = true
-        tracker = MarkerTracker(this) { updateNotification() }.also { it.start() }
+        tracker = MarkerTracker(this) { important ->
+            updateNotification()
+            // The phone screen redraws when speech starts or stops, and every few seconds as distances change.
+            val now = System.currentTimeMillis()
+            if (important || now - lastUiUpdate > 3_000) {
+                lastUiUpdate = now
+                onChange?.invoke()
+            }
+        }.also { it.start() }
         return START_NOT_STICKY
     }
 
@@ -53,6 +61,7 @@ class DriveService : Service() {
         tracker?.stop()
         tracker = null
         running = false
+        onChange?.invoke()
         super.onDestroy()
     }
 
@@ -94,6 +103,13 @@ class DriveService : Service() {
 
         @Volatile var running = false
             private set
+
+        /** The tracker while drive mode is on, so the phone screen can show what's nearby. */
+        @Volatile var tracker: MarkerTracker? = null
+            private set
+
+        /** Set by the phone screen while it's showing; called on the main thread. */
+        var onChange: (() -> Unit)? = null
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, Intent(context, DriveService::class.java))

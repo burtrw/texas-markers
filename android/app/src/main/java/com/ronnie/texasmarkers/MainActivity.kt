@@ -105,7 +105,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        DriveService.onChange = { if (!showSettings) render() }
         render()
+    }
+
+    override fun onPause() {
+        DriveService.onChange = null
+        super.onPause()
     }
 
     private fun render() {
@@ -135,13 +141,52 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        val tracker = DriveService.tracker.takeIf { DriveService.running }
+        val speaking = tracker?.speakingMarker
         card {
-            if (DriveService.running) {
-                addView(eyebrow("Listening"))
-                addView(title(settings.carNames ?: "Drive mode is on"))
-            } else {
-                addView(eyebrow("Ready"))
-                addView(title(if (MarkerRepository.isLoaded) "%,d places to hear".format(MarkerRepository.count) else "Loading…"))
+            when {
+                speaking != null -> addView(
+                    LinearLayout(this@MainActivity).apply {
+                        gravity = Gravity.CENTER_VERTICAL
+                        addView(
+                            LinearLayout(this@MainActivity).apply {
+                                orientation = LinearLayout.VERTICAL
+                                addView(eyebrow(if (speaking.kind == "county") "Now entering" else speaking.kindLabel))
+                                addView(title(speaking.title))
+                            },
+                            LinearLayout.LayoutParams(0, WRAP, 1f),
+                        )
+                        addView(
+                            ImageView(this@MainActivity).apply {
+                                setImageResource(R.drawable.ic_skip)
+                                setPadding(dp(10), dp(10), dp(10), dp(10))
+                                background = rounded(CREAM, 22)
+                                contentDescription = "Skip"
+                                setOnClickListener { tracker.stopReading() }
+                            },
+                            LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginStart = dp(12) },
+                        )
+                    },
+                )
+                tracker != null && !tracker.hasFix -> { addView(eyebrow("Listening")); addView(title("Finding you…")) }
+                tracker != null -> { addView(eyebrow("Listening")); addView(title(tracker.county?.name ?: "On the road")) }
+                DriveService.running -> { addView(eyebrow("Listening")); addView(title("Drive mode is on")) }
+                else -> {
+                    addView(eyebrow("Ready"))
+                    addView(title(if (MarkerRepository.isLoaded) "%,d places to hear".format(MarkerRepository.count) else "Loading…"))
+                }
+            }
+        }
+
+        // What's around you, closest first; tap one to hear it now.
+        val nearby = tracker?.nearby.orEmpty().take(NEARBY_COUNT)
+        if (nearby.isNotEmpty()) {
+            card {
+                setPadding(dp(20), dp(6), dp(20), dp(6))
+                nearby.forEachIndexed { i, item ->
+                    if (i > 0) addView(divider())
+                    addView(nearbyRow(item) { tracker?.readNow(item) })
+                }
             }
         }
 
@@ -293,6 +338,35 @@ class MainActivity : ComponentActivity() {
 
     private fun title(s: String) = text(s, 22f).apply { typeface = SERIF_BOLD }
 
+    /** An icon for the kind of place, its name, and how far away it is. */
+    private fun nearbyRow(item: NearbyMarker, onTap: () -> Unit) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(12), 0, dp(12))
+        addView(
+            ImageView(context).apply {
+                setImageResource(
+                    when (item.marker.kind) {
+                        "courthouse" -> R.drawable.ic_kind_courthouse
+                        "historic_site" -> R.drawable.ic_kind_site
+                        else -> R.drawable.ic_kind_marker
+                    },
+                )
+                contentDescription = item.marker.kindLabel
+            },
+            LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginEnd = dp(12) },
+        )
+        addView(text(item.marker.title, 16f), LinearLayout.LayoutParams(0, WRAP, 1f))
+        addView(
+            text(miles(item.distanceM), 14f).apply { alpha = 0.6f; setPadding(dp(8), 0, 0, 0) },
+        )
+        setOnClickListener { onTap() }
+    }
+
+    private fun miles(m: Double): String {
+        val mi = Geo.metersToMiles(m)
+        return if (mi < 0.1) "here" else String.format(Locale.US, if (mi < 10) "%.1f mi" else "%.0f mi", mi)
+    }
+
     /** A label with one control at the right. */
     private fun row(label: String, trailing: () -> View) = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
@@ -366,6 +440,7 @@ class MainActivity : ComponentActivity() {
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     companion object {
+        private const val NEARBY_COUNT = 20 // same as iOS
         private const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
         private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
         private val CREAM = Color.parseColor("#F4EBD9")

@@ -1,5 +1,9 @@
 # Texas Historical Markers
 
+<p align="center">
+  <img src="docs/screenshot-android.png" width="320" alt="Texas Markers on Android: listening in Williamson County, with a list of nearby historical markers and how far away each one is">
+</p>
+
 Texas has more than 17,000 roadside historical markers, and at 75 miles an hour you can read exactly none of them. This free app reads them to you instead.
 
 Start it when you get in the car and it tells you the stories as you pass them: the cattle trails, the courthouse fights, the towns the railroad skipped, the dance hall that's somehow still open. It works on Android and iPhone, and it keeps working in the long stretches with no signal, which y'all know is most of West Texas.

@@ -49,6 +49,8 @@ class MarkerTracker(
         private set
     val dataLoaded: Boolean get() = MarkerRepository.isLoaded
     val isSpeaking: Boolean get() = announcer.isSpeaking
+    val speakingMarker: Marker? get() = announcer.speakingMarker
+    val hasFix: Boolean get() = lastLocation != null
     val speakingTitle: String? get() = announcer.speakingMarker?.title
     val speakingLabel: String? get() = announcer.speakingMarker?.kindLabel
     var muted: Boolean
